@@ -64,9 +64,13 @@ class MainActivity:Activity() {
         tile.addView(texts,LinearLayout.LayoutParams(0,-2,1f))
         return tile
     }
-    private fun addMissionCard(title:String,progress:String,fraction:Double,reward:Int,complete:Boolean,claimed:Boolean,onClaim:()->Unit){
+    private fun addMissionCard(title:String,progress:String,fraction:Double,reward:Int,complete:Boolean,claimed:Boolean,iconName:String,onClaim:()->Unit){
         val tile=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),dp(9),dp(12),dp(9));background=uiSprite("panel_smallReward_1d967cf8.png")}
-        tile.addView(uiLabel(title,18,Color.rgb(255,224,74)))
+        val heading=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+        val icon=ImageView(this).apply{setImageDrawable(uiSprite(iconName));scaleType=ImageView.ScaleType.FIT_CENTER}
+        heading.addView(icon,LinearLayout.LayoutParams(dp(42),dp(42)).apply{rightMargin=dp(8)})
+        heading.addView(uiLabel(title,18,Color.rgb(255,224,74)),LinearLayout.LayoutParams(0,-2,1f))
+        tile.addView(heading)
         tile.addView(label(progress,13,Color.WHITE))
         val bar=FrameLayout(this).apply{background=uiSprite("bar_pointed_BG_85621054.png");setPadding(dp(3),dp(3),dp(3),dp(3))}
         val fill=ImageView(this).apply{setImageDrawable(uiSprite("bar_pointed_Fill_74bee46c.png"));scaleType=ImageView.ScaleType.FIT_XY}
@@ -129,7 +133,7 @@ class MainActivity:Activity() {
         )
         for(row in rows){
             val title=row[0] as String;val progress=row[1] as String;val fraction=row[2] as Double;val reward=row[3] as Int;val id=row[4] as String;val complete=row[5] as Boolean;val claimed=id in save.claimed
-            addMissionCard(title,progress,fraction,reward,complete,claimed){save.claimed.add(id);save.wallet+=reward;save.store();showMissions()}
+            val missionIcon=when(id){"coins25"->"Icon_Coin_6b8e64f0.png";"distance1000"->"Icon_Trophy_730ada6c.png";"runs3"->"Icon_Tab_Home_6c0b9a31.png";"powerups10"->"icon_jetpack_small_46bcde8f.png";"jumps25"->"Icon_Sneaker_ef84c3f7.png";"rolls25"->"Icon_Tab_Missions_7241b04a.png";else->"Icon_Trophy_730ada6c.png"};addMissionCard(title,progress,fraction,reward,complete,claimed,missionIcon){save.claimed.add(id);save.wallet+=reward;save.store();showMissions()}
         }
         addButton("Back to menu"){showMenu()}
     }
