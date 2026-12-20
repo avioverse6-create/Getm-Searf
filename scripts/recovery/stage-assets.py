@@ -8,7 +8,7 @@ assert (source/'native/render.json').is_file(),'Run build-native-assets.py first
 web=root/'apps/web/public/recovered'
 if web.exists():shutil.rmtree(web)
 web_files=[source/'environment/environment.json',source/'character/jake.glb',source/'character/super-sneakers.json']
-web_files+=list((source/'environment/textures').glob('*.png'))+list((source/'character').glob('*.png'))+list((source/'audio').glob('*.wav'))+list((source/'ui').glob('*.png'))
+web_files+=list((source/'environment/textures').glob('*.png'))+list((source/'environment/sprites').glob('*.png'))+list((source/'character').glob('*.png'))+list((source/'audio').glob('*.wav'))+list((source/'ui').glob('*.png'))
 for path in web_files:
  target=web/path.relative_to(source);target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,target)
 native=root/'shared/native-resources'
