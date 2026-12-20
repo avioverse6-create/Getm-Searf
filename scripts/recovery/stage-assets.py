@@ -20,6 +20,8 @@ for prefab in manifest['environment'].values():
 for i in range(3):native_files.add(f'character/jake_outfit{i}_tex.png')
 native_files.add('environment/textures/logo_subway_surfers_b44d5032.png')
 native_files.update(str(p.relative_to(source))for p in (source/'audio').glob('*.wav'))
+native_files.update(str(p.relative_to(source))for p in (source/'environment/textures').glob('*.png'))
+native_files.update(str(p.relative_to(source))for p in (source/'environment/sprites').glob('*.png'))
 native_files.update(str(p.relative_to(source))for p in (source/'ui').glob('*.png'))
 for name in native_files:
  target=native/'recovered'/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source/name,target)
