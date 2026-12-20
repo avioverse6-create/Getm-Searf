@@ -28,10 +28,10 @@ class Engine(val tuning:Tuning=Tuning(), val route:List<Template> = emptyList())
     val entities=ArrayList<Entity>(256); private val pool=ArrayDeque<Entity>(512)
     private var next=0; private var cycle=0; private var acc=0.0; private var laneFrom=0.0; private var laneT=1.0; var floor=0.0
     var grounded=true; var groundedAgo=0.0; private var laneDuration=tuning.laneSeconds; private var laneTravel=0.0; private var lastLaneDistance=Double.NEGATIVE_INFINITY
-    var settled=false; var onEvent:((String)->Unit)?=null
+    var settled=false;var collisionKind:String?=null; var onEvent:((String)->Unit)?=null
     val score:Int get()=distanceScore+coins*10
     init { repeat(512){pool.add(Entity())} }
-    fun start(){ entities.forEach{pool.add(it)};entities.clear();next=0;cycle=0;acc=0.0;laneFrom=0.0;laneT=1.0;x=0.0;y=0.0;vy=0.0;lane=0;distance=0.0;speed=tuning.initialSpeed;elapsed=0.0;distanceScore=0;coins=0;roll=0.0;grace=0.0;floor=0.0;grounded=true;groundedAgo=0.0;laneDuration=tuning.laneSeconds;lastLaneDistance=Double.NEGATIVE_INFINITY;laneTravel=0.0;settled=false;powers.keys.toList().forEach{powers[it]=0.0};mode=Mode.STARTING;stageTime=.8;spawn() }
+    fun start(){collisionKind=null;entities.forEach{pool.add(it)};entities.clear();next=0;cycle=0;acc=0.0;laneFrom=0.0;laneT=1.0;x=0.0;y=0.0;vy=0.0;lane=0;distance=0.0;speed=tuning.initialSpeed;elapsed=0.0;distanceScore=0;coins=0;roll=0.0;grace=0.0;floor=0.0;grounded=true;groundedAgo=0.0;laneDuration=tuning.laneSeconds;lastLaneDistance=Double.NEGATIVE_INFINITY;laneTravel=0.0;settled=false;powers.keys.toList().forEach{powers[it]=0.0};mode=Mode.STARTING;stageTime=1.2;spawn() }
     fun pause(){if(mode==Mode.RUNNING||mode==Mode.STARTING){previousMode=mode;mode=Mode.PAUSED;acc=0.0}}
     fun resume(){if(mode==Mode.PAUSED){mode=previousMode;acc=0.0}}
     fun menu(){mode=Mode.MENU;acc=0.0}
@@ -72,7 +72,7 @@ class Engine(val tuning:Tuning=Tuning(), val route:List<Template> = emptyList())
             else if(e.kind!="ramp"&&grace<=0&&powers.getValue("jetpack")<=0&&side<tuning.collisionHalfWidth){
                 val sweptStart=min(oldD,distance);val occupied=sweptStart<=z+e.length+.32&&distance>=z-.32
                 val hits=when(e.kind){"barrier"->y<1.05;"overhead"->y+height>1.1&&y<2.6;"train","movingTrain"->y<2.92;else->false}
-                if(occupied&&hits){crash()}
+                if(occupied&&hits){collisionKind=e.kind;crash()}
             }
         }}
         distanceScore+=(kotlin.math.floor(distance)-kotlin.math.floor(oldD)).toInt()*3*(if(powers.getValue("multiplier")>0)2 else 1)
