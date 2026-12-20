@@ -62,4 +62,13 @@ class EngineTest {
         java.io.File(root,"outputs/android/conformance.json").writeText("""{"scenario":"canonical-20s","samples":["""+output.joinToString(",")+"]}")
         assertEquals(7,output.size)
     }
+    @Test fun jetpackAndMagnetPickupsEmitDedicatedEvents(){
+        val e=running();val events=ArrayList<String>();e.onEvent={events.add(it)}
+        for(kind in listOf("jetpack","magnet")){
+            val pickup=Entity();pickup.set(Template(kind,kind,0,e.distance+.5,.9,.1),0,tuning.routeCycle);e.entities.add(pickup)
+        }
+        e.tick()
+        assertTrue(events.contains("jetpack"));assertTrue(events.contains("magnet"))
+        assertTrue(e.powers.getValue("jetpack")>0);assertTrue(e.powers.getValue("magnet")>0)
+    }
 }
