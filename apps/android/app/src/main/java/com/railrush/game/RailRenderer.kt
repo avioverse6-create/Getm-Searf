@@ -113,6 +113,36 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
             }}
         }
     }
+    private fun drawWinterVillage(distance:Double){
+        fun tri(x1:Float,y1:Float,x2:Float,y2:Float,x3:Float,y3:Float,z:Float){lineWork.put(x1).put(y1).put(z).put(0f).put(0f);lineWork.put(x2).put(y2).put(z).put(0f).put(0f);lineWork.put(x3).put(y3).put(z).put(0f).put(0f)}
+        fun pass(color:FloatArray,build:()->Unit){lineWork.clear();build();val n=lineWork.position()/5;lineWork.flip();if(n==0)return;transform(0f,0f,0f);glDisable(GL_BLEND);glDepthMask(true);glUniform4fv(tintUniform,1,color,0);glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,n*20,lineWork,GL_DYNAMIC_DRAW);bind(trailVbo,whiteTexture);glDrawArrays(GL_TRIANGLES,0,n)}
+        val offset=(distance%84.0).toFloat()
+        pass(floatArrayOf(.42f,.57f,.72f,1f)){for(i in 0..5)for(side in intArrayOf(-1,1)){val x=side*8.6f;val z=-13f-i*14f+offset;val w=1.15f+(i%2)*.28f;val h=2.15f+(i%3)*.35f
+            tri(x-w,0f,x+w,0f,x+w,h,z);tri(x-w,0f,x+w,h,x-w,h,z)}}
+        pass(floatArrayOf(.78f,.88f,.96f,1f)){for(i in 0..5)for(side in intArrayOf(-1,1)){val x=side*8.6f;val z=-13f-i*14f+offset;val w=1.35f+(i%2)*.28f;val h=2.15f+(i%3)*.35f
+            tri(x-w,h,x,h+.95f,x+w,h,z)}}
+        pass(floatArrayOf(.16f,.31f,.43f,1f)){for(i in 0..5)for(side in intArrayOf(-1,1)){val x=side*8.6f;val z=-13f-i*14f+offset;val w=1.15f+(i%2)*.28f;val h=2.15f+(i%3)*.35f
+            for(row in 0..1)for(col in intArrayOf(-1,1)){val wx=x+col*.48f;val wy=.72f+row*.72f;val a=wx-.19f;val b=wx+.19f
+                tri(a,wy,b,wy,b,wy+.34f,z+.025f);tri(a,wy,b,wy+.34f,a,wy+.34f,z+.025f)}
+            tri(x-.22f,0f,x+.22f,0f,x+.22f,.72f,z+.03f);tri(x-.22f,0f,x+.22f,.72f,x-.22f,.72f,z+.03f)}}
+    }
+    private fun drawMoneyBackpack(playerX:Float,playerY:Float,menu:Boolean){
+        fun tri(x1:Float,y1:Float,z1:Float,x2:Float,y2:Float,z2:Float,x3:Float,y3:Float,z3:Float){lineWork.put(x1).put(y1).put(z1).put(0f).put(0f);lineWork.put(x2).put(y2).put(z2).put(0f).put(0f);lineWork.put(x3).put(y3).put(z3).put(0f).put(0f)}
+        fun quad(x:Float,y:Float,z:Float,w:Float,h:Float,tilt:Float=0f){val x1=x-w;val x2=x+w;val y1=y-h;val y2=y+h;tri(x1,y1,z,x2,y1,z,x2,y2,z);tri(x1,y1,z,x2,y2,z,x1,y2,z)}
+        lineWork.clear()
+        val bob=if(menu)sin(clock*1.7).toFloat()*.025f else sin(clock*6).toFloat()*.035f
+        val x=playerX+.34f;val y=playerY+.98f+bob;val z=.34f
+        quad(x,y,z,.27f,.34f)
+        quad(x,y+.31f,z+.015f,.18f,.08f)
+        quad(x-.30f,y,z-.015f,.045f,.29f)
+        quad(x+.30f,y,z-.015f,.045f,.29f)
+        val n=lineWork.position()/5;lineWork.flip();transform(0f,0f,0f);glDisable(GL_BLEND);glDepthMask(true);glUniform4f(tintUniform,.12f,.34f,.23f,1f);glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,n*20,lineWork,GL_DYNAMIC_DRAW);bind(trailVbo,whiteTexture);glDrawArrays(GL_TRIANGLES,0,n)
+        for(i in 0..2){lineWork.clear();val phase=clock*2.7+i*2.1;val bx=x+sin(phase).toFloat()*.42f;val by=y+.35f+abs(sin(phase*.8)).toFloat()*.28f;val bz=z-.12f-i*.035f;val rot=sin(phase).toFloat()*.12f;val w=.15f;val h=.095f
+            tri(bx-w+rot,by-h,bz,bx+w+rot,by-h,bz,bx+w-rot,by+h,bz);tri(bx-w+rot,by-h,bz,bx+w-rot,by+h,bz,bx-w-rot,by+h,bz)
+            val count=lineWork.position()/5;lineWork.flip();transform(0f,0f,0f);glDisable(GL_BLEND);glUniform4f(tintUniform,.36f,.83f,.48f,1f);glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,count*20,lineWork,GL_DYNAMIC_DRAW);bind(trailVbo,whiteTexture);glDrawArrays(GL_TRIANGLES,0,count)
+            lineWork.clear();tri(bx-.045f+rot,by-.012f,bz-.002f,bx+.045f+rot,by-.012f,bz-.002f,bx+.045f-rot,by+.012f,bz-.002f);tri(bx-.045f+rot,by-.012f,bz-.002f,bx+.045f-rot,by+.012f,bz-.002f,bx-.045f-rot,by+.012f,bz-.002f);val glyph=lineWork.position()/5;lineWork.flip();glUniform4f(tintUniform,.08f,.35f,.17f,1f);glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,glyph*20,lineWork,GL_DYNAMIC_DRAW);bind(trailVbo,whiteTexture);glDrawArrays(GL_TRIANGLES,0,glyph)
+        }
+    }
     private fun drawSnow(playerX:Float){
         val count=42
         lineWork.clear()
@@ -145,6 +175,8 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         if(!menu&&e.powers.getValue("jetpack")>0){val flicker=sin(clock*17).toFloat()*.045f;draw("Jetpack_Prop",e.x.toFloat(),e.y.toFloat()+.9f+sin(clock*6).toFloat()*.045f,.25f,.6f,.6f,.6f,sin(clock*2.5).toFloat()*2.5f);line((0..6).map{i->floatArrayOf(e.x.toFloat()+sin(clock*15+i*.8).toFloat()*(.035f+i*.008f),e.y.toFloat()+.72f-i*.13f+flicker,.28f+i*.045f)},.78f,true)}
         drawCharacter(menu)
         drawWinterScenery(e.distance)
+        drawWinterVillage(e.distance)
+        if(cashTrail)drawMoneyBackpack(if(menu)0f else e.x.toFloat(),e.y.toFloat(),menu)
         drawSnow(if(menu)0f else e.x.toFloat())
         if(fireAura&&!menu&&animating){
             for(ring in 0..2){val radius=.34f+ring*.16f+sin(clock*8+ring).toFloat()*.035f;line((0..32).map{i->val a=i*2*PI/32;floatArrayOf(e.x.toFloat()+cos(a).toFloat()*radius,.10f+ring*.025f,sin(a).toFloat()*radius)},.62f,true,floatArrayOf(1f,.22f+ring*.12f,.025f,.72f))}
