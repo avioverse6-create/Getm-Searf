@@ -7,7 +7,7 @@ class EngineTest {
     private val tuning=Tuning.fromJson(java.io.File(root,"shared/config/gameplay.json").readText())
     private val vectors=java.io.File(root,"shared/test-vectors/physics.json").readText()
     private fun vector(section:String,key:String):Double {val body=Regex("\"$section\"\\s*:\\s*\\{([^}]+)\\}").find(vectors)!!.groupValues[1];return Regex("\"$key\"\\s*:\\s*(-?[0-9.eE+]+)").find(body)!!.groupValues[1].toDouble()}
-    private fun running(route:List<Template> = emptyList())=Engine(tuning,route).also{it.start();it.tick(.8);assertEquals(Mode.RUNNING,it.mode)}
+    private fun running(route:List<Template> = emptyList())=Engine(tuning,route).also{it.start();it.tick(1.21);assertEquals(Mode.RUNNING,it.mode)}
     @Test fun magnetFlightAcrossTracksPauseExpiryAndCollision(){
         val e=running();e.move(-1);repeat(40){e.tick()};e.powers["magnet"]=12.0
         val coin=Entity();coin.set(Template("cross","coin",1,e.distance+5,.9,.5),0,tuning.routeCycle);e.entities.add(coin);e.tick()
