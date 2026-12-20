@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -39,6 +42,25 @@ class MainActivity:Activity() {
     private fun loadEngine():Engine {val t=Tuning.fromJson(assets.open("config/gameplay.json").bufferedReader().use{it.readText()});val a=JSONObject(assets.open("config/route.json").bufferedReader().use{it.readText()}).getJSONArray("entities");val ts=ArrayList<Template>();for(i in 0 until a.length()){val p=a.getJSONObject(i);ts.add(Template(p.getString("id"),p.getString("kind"),p.getInt("lane"),p.getDouble("z"),p.getDouble("y"),p.getDouble("length")))};return Engine(t,ts.sortedBy{it.z})}
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
     private fun label(text:String,size:Int=16,color:Int=Color.rgb(34,61,79))=TextView(this).apply{this.text=text;textSize=size.toFloat();setTextColor(color);setPadding(0,dp(4),0,dp(4));gravity=Gravity.CENTER}
+    private inner class WinterTreeView(context:android.content.Context):View(context){
+        private val p=Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas:Canvas){
+            super.onDraw(canvas)
+            val w=width.toFloat();val h=height.toFloat();val cx=w*.5f
+            p.color=Color.rgb(105,65,39);canvas.drawRoundRect(cx-w*.035f,h*.70f,cx+w*.035f,h*.94f,w*.025f,w*.025f,p)
+            val greens=intArrayOf(Color.rgb(20,91,75),Color.rgb(25,112,86),Color.rgb(34,130,94))
+            for(i in 0..2){val top=h*(.06f+i*.20f);val base=h*(.49f+i*.20f);val half=w*(.19f+i*.105f);val path=Path().apply{moveTo(cx,top);lineTo(cx-half,base);lineTo(cx+half,base);close()};p.color=greens[i];canvas.drawPath(path,p)}
+            p.style=Paint.Style.STROKE;p.strokeWidth=w*.018f;p.color=Color.rgb(255,205,70)
+            val garland=Path().apply{moveTo(cx-w*.17f,h*.37f);cubicTo(cx-w*.08f,h*.43f,cx+w*.08f,h*.43f,cx+w*.17f,h*.37f);moveTo(cx-w*.25f,h*.58f);cubicTo(cx-w*.10f,h*.66f,cx+w*.10f,h*.66f,cx+w*.25f,h*.58f)}
+            canvas.drawPath(garland,p);p.style=Paint.Style.FILL
+            val ornaments=listOf(.28f to .37f,.70f to .42f,.42f to .55f,.76f to .62f,.22f to .65f)
+            val colors=intArrayOf(Color.rgb(235,65,57),Color.rgb(70,170,235),Color.rgb(255,205,60),Color.rgb(235,75,95),Color.rgb(90,190,230))
+            for(i in ornaments.indices){p.color=colors[i];canvas.drawCircle(w*ornaments[i].first,h*ornaments[i].second,w*.035f,p)}
+            p.color=Color.rgb(255,220,95);val star=Path().apply{for(i in 0..9){val a=(-Math.PI/2+i*Math.PI/5).toFloat();val r=if(i%2==0)w*.075f else w*.032f;val x=cx+ kotlin.math.cos(a)*r;val y=h*.055f+kotlin.math.sin(a)*r;if(i==0)moveTo(x,y)else lineTo(x,y)};close()};canvas.drawPath(star,p)
+            p.color=Color.rgb(190,54,49);canvas.drawRoundRect(w*.08f,h*.79f,w*.30f,h*.96f,w*.025f,w*.025f,p);canvas.drawRoundRect(w*.68f,h*.82f,w*.92f,h*.96f,w*.025f,w*.025f,p)
+            p.color=Color.rgb(255,215,120);canvas.drawRect(w*.17f,h*.79f,w*.21f,h*.96f,p);canvas.drawRect(w*.77f,h*.82f,w*.82f,h*.96f,p)
+        }
+    }
     private fun gameLogo():ImageView{val image=ImageView(this);val bitmap=assets.open("recovered/environment/textures/logo_subway_surfers_b44d5032.png").use{BitmapFactory.decodeStream(it)};image.setImageBitmap(bitmap);image.adjustViewBounds=true;image.scaleType=ImageView.ScaleType.FIT_CENTER;return image}
     private fun coinBadge(count:Int,hud:Boolean=false):LinearLayout{val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(9),dp(3),dp(11),dp(3));background=background(Color.argb(190,22,34,48),18)};val icon=ImageView(this);val bitmap=assets.open("recovered/ui/coin.png").use{BitmapFactory.decodeStream(it)};icon.setImageBitmap(bitmap);icon.scaleType=ImageView.ScaleType.FIT_CENTER;row.addView(icon,LinearLayout.LayoutParams(dp(27),dp(27)));val value=label(count.toString(),18,Color.WHITE).apply{typeface=Typeface.create("sans-serif-black",Typeface.BOLD);setPadding(dp(6),0,0,0)};if(hud)coinAmount=value;row.addView(value);return row}
     private fun background(color:Int,radius:Int=20)=GradientDrawable().apply{setColor(color);cornerRadius=dp(radius).toFloat()}
@@ -51,7 +73,7 @@ class MainActivity:Activity() {
         if(m==Mode.STARTING)powers.text="GET READY  ·  ${ceil(engine.stageTime).toInt()}"
         if(force||m!=lastMode){lastMode=m;if(active){panel?.let{root.removeView(it)};panel=null;screen=""}else when(m){Mode.MENU->showMenu();Mode.PAUSED->showPause();Mode.RESULTS->{settle();sound.pause();showResults()};else->{}}}
     }}
-    private fun showMenu(){screen="menu";panel?.let{root.removeView(it)};panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(28),dp(18),dp(10));gravity=Gravity.CENTER_HORIZONTAL};root.addView(panel,FrameLayout.LayoutParams(-1,-1));panel!!.addView(gameLogo(),LinearLayout.LayoutParams(-1,dp(170)));panel!!.addView(label("IRELAND  ·  WORLD TOUR",13,Color.WHITE).apply{typeface=Typeface.DEFAULT_BOLD;letterSpacing=.18f});panel!!.addView(View(this),LinearLayout.LayoutParams(1,0,1f));val play=button("START RUN  →"){startRun()}.apply{textSize=25f;typeface=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC)};panel!!.addView(play,LinearLayout.LayoutParams(dp(260),dp(62)));panel!!.addView(label("BEST  ${save.best}",13,Color.WHITE).apply{setShadowLayer(2f,0f,1f,Color.BLACK)});panel!!.addView(coinBadge(save.wallet),LinearLayout.LayoutParams(-2,dp(42)));val row=LinearLayout(this);for((text,action)in listOf<Pair<String,()->Unit>>("Locker" to {showShop()},"Missions" to {showMissions()},"⚙" to {showSettings()})){row.addView(button(text,action),LinearLayout.LayoutParams(0,dp(42),1f).apply{setMargins(dp(4),dp(3),dp(4),0)})};panel!!.addView(row,LinearLayout.LayoutParams(-1,-2))}
+    private fun showMenu(){screen="menu";panel?.let{root.removeView(it)};panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(28),dp(18),dp(10));gravity=Gravity.CENTER_HORIZONTAL};root.addView(panel,FrameLayout.LayoutParams(-1,-1));panel!!.addView(gameLogo(),LinearLayout.LayoutParams(-1,dp(145)));panel!!.addView(WinterTreeView(this),LinearLayout.LayoutParams(dp(112),dp(112)));panel!!.addView(label("WINTER WONDERLAND  ·  WORLD TOUR",13,Color.WHITE).apply{typeface=Typeface.DEFAULT_BOLD;letterSpacing=.18f});panel!!.addView(View(this),LinearLayout.LayoutParams(1,0,1f));val play=button("START RUN  →"){startRun()}.apply{textSize=25f;typeface=Typeface.create("sans-serif-black",Typeface.BOLD_ITALIC)};panel!!.addView(play,LinearLayout.LayoutParams(dp(260),dp(62)));panel!!.addView(label("BEST  ${save.best}",13,Color.WHITE).apply{setShadowLayer(2f,0f,1f,Color.BLACK)});panel!!.addView(coinBadge(save.wallet),LinearLayout.LayoutParams(-2,dp(42)));val row=LinearLayout(this);for((text,action)in listOf<Pair<String,()->Unit>>("Locker" to {showShop()},"Missions" to {showMissions()},"⚙" to {showSettings()})){row.addView(button(text,action),LinearLayout.LayoutParams(0,dp(42),1f).apply{setMargins(dp(4),dp(3),dp(4),0)})};panel!!.addView(row,LinearLayout.LayoutParams(-1,-2))}
     private fun showPause(){screen="pause";card("PAUSED","Continue when you are ready.");addButton("Continue run"){engine.resume();sound.start();syncUI(true)};addButton("Restart"){startRun()};addButton("Sound & controls"){showSettings()};addButton("Save & return home"){settle();engine.menu();syncUI(true)}}
     private fun showResults(){screen="results";card("RUN COMPLETE","${engine.distance.toInt()} metres on the tracks");panel!!.addView(label("${engine.score}",46).apply{typeface=Typeface.DEFAULT_BOLD});panel!!.addView(label("+${engine.coins} COINS EARNED   ·   BEST ${save.best}",15));addButton("Run again  →"){startRun()};addButton("Home"){engine.menu();syncUI(true)}}
     private fun showShop(){screen="shop";card("THE LOCKER","Choose your runner outfit");panel!!.addView(coinBadge(save.wallet));for((id,cost) in listOf("coral" to 0,"mint" to 120,"violet" to 240)){val owned=id in save.unlocked;addButton("${when(id){"coral"->"Jake";"mint"->"Outfit 1";else->"Outfit 2"}}  ·  ${if(id==save.skin)"Selected" else if(owned)"Wear" else "$cost COINS"}",owned||save.wallet>=cost){if(!owned){save.wallet-=cost;save.unlocked.add(id)};save.skin=id;renderer.skin=id;save.store();showShop()}};addButton("3 BOARDS  ·  30 COINS",save.wallet>=30){save.wallet-=30;save.boards+=3;engine.boards=save.boards;save.store();showShop()};addButton("Back"){showMenu()}}
