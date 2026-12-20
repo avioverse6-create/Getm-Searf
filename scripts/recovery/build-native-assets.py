@@ -91,6 +91,25 @@ def rotation_between(a,b):
   axis=np.cross(a,[1,0,0] if abs(a[0])<.9 else [0,1,0]);axis/=np.linalg.norm(axis);return 2*np.outer(axis,axis)-np.eye(3)
  k=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]])
  return np.eye(3)+k+k@k/(1+c)
+def jetpack_mount(world):
+ def point(name):return world[byname[name]][:3,3].copy()
+ shoulders=(point('L_Shoulder_jnt')+point('R_Shoulder_jnt'))*.5
+ hips=(point('L_Leg_jnt')+point('R_Leg_jnt'))*.5
+ right=point('R_Shoulder_jnt')-point('L_Shoulder_jnt');right/=max(1e-9,np.linalg.norm(right))
+ up=shoulders-hips;up-=right*np.dot(up,right);up/=max(1e-9,np.linalg.norm(up))
+ back=np.cross(right,up);back/=max(1e-9,np.linalg.norm(back))
+ right=np.cross(up,back);right/=max(1e-9,np.linalg.norm(right))
+ basis=np.column_stack((right,up,back));trace=np.trace(basis)
+ if trace>0:
+  s=math.sqrt(trace+1.0)*2;quat=[(basis[2,1]-basis[1,2])/s,(basis[0,2]-basis[2,0])/s,(basis[1,0]-basis[0,1])/s,.25*s]
+ elif basis[0,0]>basis[1,1] and basis[0,0]>basis[2,2]:
+  s=math.sqrt(1+basis[0,0]-basis[1,1]-basis[2,2])*2;quat=[.25*s,(basis[0,1]+basis[1,0])/s,(basis[0,2]+basis[2,0])/s,(basis[2,1]-basis[1,2])/s]
+ elif basis[1,1]>basis[2,2]:
+  s=math.sqrt(1+basis[1,1]-basis[0,0]-basis[2,2])*2;quat=[(basis[0,1]+basis[1,0])/s,.25*s,(basis[1,2]+basis[2,1])/s,(basis[0,2]-basis[2,0])/s]
+ else:
+  s=math.sqrt(1+basis[2,2]-basis[0,0]-basis[1,1])*2;quat=[(basis[0,2]+basis[2,0])/s,(basis[1,2]+basis[2,1])/s,.25*s,(basis[1,0]-basis[0,1])/s]
+ position=hips+(shoulders-hips)*.65+back*.24
+ return position.tolist(),quat
 def pose_magnet(world):
  shoulder,elbow,hand=[byname[n]for n in ['R_Shoulder_jnt','R_Elbow_jnt','R_Hand_jnt']]
  def point(i):return world[i][:3,3].copy()
@@ -113,12 +132,14 @@ def pose_magnet(world):
 pose_names={'RunNormal','jump','hangtime','roll','death_lower','landing'}
 variants=[(clip,False)for clip in char['animations']]+[(clip,True)for clip in char['animations']if clip['name']in pose_names]
 for clip,magnet_pose in variants:
- frames=max(2,math.ceil(clip['duration']*30)+1);info={'duration':clip['duration'],'frames':frames,'meshes':[],'magnetMount':[]};arrays=[[]for _ in char['meshes']]
+ frames=max(2,math.ceil(clip['duration']*30)+1);info={'duration':clip['duration'],'frames':frames,'meshes':[],'magnetMount':[],'jetpackMount':[],'jetpackRotation':[]};arrays=[[]for _ in char['meshes']]
  for frame in range(frames):
   world=globals_for(clip,frame*clip['duration']/(frames-1))
   if magnet_pose:world=pose_magnet(world)
   mount=world[byname['R_HandTip_jnt']][:3,3]+[0,.23,.025]
   info['magnetMount'].append(mount.tolist())
+  pack_position,pack_rotation=jetpack_mount(world)
+  info['jetpackMount'].append(pack_position);info['jetpackRotation'].append(pack_rotation)
   for mi,m in enumerate(char['meshes']):
    positions=np.c_[np.array(m['positions']),np.ones(len(m['positions']))];result=np.zeros_like(positions);joints=np.array(m['joints'],dtype=np.int32);weights=np.array(m['weights'])
    transforms=np.array([world[node]@np.array(inv).reshape(4,4,order='F')for node,inv in zip(m['boneNodes'],m['inverseBindMatrices'])])
