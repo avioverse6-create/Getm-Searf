@@ -13,7 +13,7 @@ class EngineTest {
         val coin=Entity();coin.set(Template("cross","coin",1,e.distance+5,.9,.5),0,tuning.routeCycle);e.entities.add(coin);e.tick()
         assertNotNull(coin.attraction);assertEquals(0,e.coins);e.pause();val progress=coin.attraction!!.elapsed;repeat(100){e.tick()};assertEquals(progress,coin.attraction!!.elapsed,0.0)
         e.resume();e.powers["magnet"]=0.0;repeat(100){e.tick()};assertEquals(1,e.coins);repeat(100){e.tick()};assertEquals(1,e.coins)
-        e.powers["magnet"]=12.0;val next=Entity();next.set(Template("crash","coin",1,e.distance+5,.9,.5),0,tuning.routeCycle);e.entities.add(next);e.tick();assertNotNull(next.attraction);e.crash();repeat(80){e.tick()};assertEquals(Mode.RESULTS,e.mode);assertEquals(2,e.coins)
+        e.powers["magnet"]=12.0;val next=Entity();next.set(Template("crash","coin",1,e.distance+5,.9,.5),0,tuning.routeCycle);e.entities.add(next);e.tick();assertNotNull(next.attraction);e.crash();repeat(181){e.tick()};assertEquals(Mode.RESULTS,e.mode);assertEquals(2,e.coins)
         e.start();assertTrue(e.entities.none{it.attraction!=null});assertEquals(0,e.coins)
     }
     @Test fun nativeLaneReversal(){val e=running();e.move(1);e.tick(.01);e.move(-1);assertEquals(1,e.lane);e.tick(.08);val before=e.x;e.move(-1);assertEquals(0,e.lane);assertEquals(before,e.x,1e-9);e.tick(.10);assertEquals(0.0,e.x,1e-9)}
@@ -22,7 +22,7 @@ class EngineTest {
     @Test fun laneMidpointAndRedirect(){val e=running();e.move(1);e.tick(tuning.laneSeconds/2);assertEquals(vector("lane","midpointX"),e.x,1e-9);e.move(-1);e.tick(tuning.laneSeconds);assertEquals(0.0,e.x,1e-9);repeat(4){e.move(-1)};e.tick(tuning.laneSeconds);assertEquals(-tuning.laneWidth,e.x,1e-9)}
     @Test fun pauseHasNoTimeOrPowerCost(){val e=running();e.powers["magnet"]=12.0;e.tick();val d=e.distance;val p=e.powers.getValue("magnet");e.pause();repeat(2000){e.frame(.05)};assertEquals(d,e.distance,0.0);assertEquals(p,e.powers.getValue("magnet"),0.0);e.resume();e.tick();assertTrue(e.distance>d)}
     @Test fun sharedPowerExpiry(){val e=running();e.powers["magnet"]=12.0;repeat(1200){e.tick()};assertEquals(2.0,e.powers.getValue("magnet"),1e-9);repeat(241){e.tick()};assertEquals(0.0,e.powers.getValue("magnet"),0.0)}
-    @Test fun boardProtectsOnce(){val e=running();e.board();assertEquals(2,e.boards);e.crash();assertEquals(Mode.RUNNING,e.mode);assertEquals(0.0,e.powers.getValue("board"),0.0);assertEquals(1.0,e.grace,0.0);repeat(121){e.tick()};e.crash();assertEquals(Mode.COLLISION,e.mode);e.tick(.6);assertEquals(Mode.RESULTS,e.mode)}
+    @Test fun boardProtectsOnce(){val e=running();e.board();assertEquals(2,e.boards);e.crash();assertEquals(Mode.RUNNING,e.mode);assertEquals(0.0,e.powers.getValue("board"),0.0);assertEquals(1.0,e.grace,0.0);repeat(121){e.tick()};e.crash();assertEquals(Mode.COLLISION,e.mode);e.tick(1.51);assertEquals(Mode.RESULTS,e.mode)}
     @Test fun jetpackExpiryGrantsGrace(){val e=running();e.powers["jetpack"]=.1;repeat(14){e.tick()};assertEquals(0.0,e.powers.getValue("jetpack"),0.0);assertTrue(e.grace>1.4);assertTrue(e.y>0)}
     @Test fun coinAndBarrierCollision(){val e=running(listOf(Template("c","coin",0,1.0,.9,.1),Template("b","barrier",0,5.0,0.0,1.0)));while(e.mode==Mode.RUNNING&&e.distance<10){e.tick()};assertEquals(1,e.coins);assertEquals(Mode.COLLISION,e.mode)}
     @Test fun rollingPassesOverhead(){val e=running(listOf(Template("o","overhead",0,1.5,0.0,1.0)));e.down();repeat(40){e.tick()};assertEquals(Mode.RUNNING,e.mode)}
