@@ -35,3 +35,9 @@
 .power-boots .power-picture{background-image:url('../recovered/environment/sprites/Btn_Blue_01_1c92017c.png')}
 .power-multiplier .power-picture{background-image:url('../recovered/environment/sprites/Btn_Blue_01_1c92017c.png')}
 .power-board .power-picture{background-image:url('../recovered/environment/sprites/Btn_Blue_01_1c92017c.png')}
+
+.menu-logo{position:absolute;top:10%;left:50%;transform:translateX(-50%) rotate(-5deg);width:min(560px,88vw);height:clamp(115px,23vh,220px);object-fit:contain;filter:drop-shadow(0 5px 0 #29436b)}
+.menu-runner{position:absolute;top:35%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 18px 8px 8px;background:url('../recovered/environment/sprites/panel_smallReward_1d967cf8.png') center/100% 100% no-repeat;color:#fff4c9;font-weight:900;font-size:12px;white-space:nowrap;text-shadow:1px 2px 2px #31466c}
+.menu-runner img{width:56px;height:56px;object-fit:contain}
+.reference-menu-bottom{bottom:max(4vh,env(safe-area-inset-bottom))}
+@media(max-width:500px){.menu-logo{top:11%;height:145px}.menu-runner{top:34%;font-size:10px}.menu-runner img{width:45px;height:45px}}
