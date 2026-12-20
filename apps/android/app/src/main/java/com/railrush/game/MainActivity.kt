@@ -133,7 +133,7 @@ class MainActivity:Activity() {
         )
         for(row in rows){
             val title=row[0] as String;val progress=row[1] as String;val fraction=row[2] as Double;val reward=row[3] as Int;val id=row[4] as String;val complete=row[5] as Boolean;val claimed=id in save.claimed
-            val missionIcon=when(id){"coins25"->"Icon_Coin_6b8e64f0.png";"distance1000"->"Icon_Trophy_730ada6c.png";"runs3"->"Icon_Tab_Home_6c0b9a31.png";"powerups10"->"icon_jetpack_small_46bcde8f.png";"jumps25"->"Icon_Sneaker_ef84c3f7.png";"rolls25"->"Icon_Tab_Missions_7241b04a.png";else->"Icon_Trophy_730ada6c.png"};addMissionCard(title,progress,fraction,reward,complete,claimed,missionIcon){save.claimed.add(id);save.wallet+=reward;save.store();showMissions()}
+            val missionIcon=when(id){"coins25"->"Icon_Coin_6b8e64f0.png";"distance1000"->"Icon_Trophy_730ada6c.png";"runs3"->"Icon_Tab_Home_0619a7b1.png";"powerups10"->"icon_jetpack_small_46bcde8f.png";"jumps25"->"Icon_Sneaker_ef84c3f7.png";"rolls25"->"Icon_Tab_Missions_7241b04a.png";else->"Icon_Trophy_730ada6c.png"};addMissionCard(title,progress,fraction,reward,complete,claimed,missionIcon){save.claimed.add(id);save.wallet+=reward;save.store();showMissions()}
         }
         addButton("Back to menu"){showMenu()}
     }
