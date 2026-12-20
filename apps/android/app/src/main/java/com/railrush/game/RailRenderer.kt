@@ -101,15 +101,15 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         }
         pass(floatArrayOf(.91f,.96f,1f,.96f)){
             for(i in 0..7){val z=-7f-i*9f+offset;for(side in intArrayOf(-1,1)){val x=side*5.45f;val h=2.15f+(i%3)*.22f
-                tri(x-.72f,.25f,x,h,z+.015f,x+.72f,.25f,z+.015f)
-                tri(x-.58f,.78f,x,h*.88f,z+.015f,x+.58f,.78f,z+.015f)
-                tri(x-.42f,1.28f,x,h*.72f,z+.015f,x+.42f,1.28f,z+.015f)
+                tri(x-.72f,.25f,x,.25f,x+.72f,.25f,z+.015f)
+                tri(x-.58f,.78f,x,h*.88f,x+.58f,.78f,z+.015f)
+                tri(x-.42f,1.28f,x,h*.72f,x+.42f,1.28f,z+.015f)
             }}
         }
         pass(floatArrayOf(.36f,.20f,.10f,1f)){
             for(i in 0..7){val z=-7f-i*9f+offset;for(side in intArrayOf(-1,1)){val x=side*5.45f
-                tri(x-.10f,.05f,x+.10f,.05f,x+.10f,.52f,z)
-                tri(x-.10f,.05f,x+.10f,.52f,x-.10f,.52f,z)
+                tri(x-.10f,.05f,x+.10f,.05f,x+.10f,.52f,z+.03f)
+                tri(x-.10f,.05f,x+.10f,.52f,x-.10f,.52f,z+.03f)
             }}
         }
     }
