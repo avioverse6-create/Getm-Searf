@@ -18,7 +18,7 @@ data class Template(val id:String,val kind:String,val lane:Int,val z:Double,val 
 data class CoinFlight(var elapsed:Double,val duration:Double,val x:Double,val y:Double,val z:Double)
 class Entity { var attraction:CoinFlight?=null; var id=""; var kind=""; var lane=0; var z=0.0; var y=0.0; var length=1.0; var movement=0.0; var used=false; fun set(t:Template,cycle:Int,cycleLength:Double){id=t.id+":"+cycle;kind=t.kind;lane=t.lane;z=t.z+cycle*cycleLength; y=t.y;length=t.length;movement=0.0;used=false;attraction=null} }
 enum class Mode { MENU, STARTING, RUNNING, PAUSED, COLLISION, RESULTS }
-class Engine(val tuning:Tuning=Tuning(), val route:List<Template> = emptyList()) {
+class Engine(var tuning:Tuning=Tuning(), val route:List<Template> = emptyList()) {
     var mode=Mode.MENU; private set
     var previousMode=Mode.RUNNING
     var x=0.0; var y=0.0; var vy=0.0; var lane=0
