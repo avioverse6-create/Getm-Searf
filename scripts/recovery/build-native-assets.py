@@ -25,8 +25,9 @@ def primitive_mesh(m,transform,materials):
   flat=np.c_[p[indices],uv[indices,0]*tex.get('scale',[1,1])[0]+tex.get('offset',[0,0])[0],1-(uv[indices,1]*tex.get('scale',[1,1])[1]+tex.get('offset',[0,0])[1])].astype('<f4')
   batches.append((texture,flat,'add' if 'FADE_MODE_ADDITIVE_SCREEN' in material.get('keywords',[]) else 'opaque',tuple(material.get('color',[1,1,1,1]))))
  return batches
-rootnames=[n['name']for i,n in env['nodes'].items()if i in env['roots']and re.fullmatch(r'IrelandSpring_(?:high_0[123]_(?:left|right)|med_0[123]_(?:left|right)|low_0[12]_(?:left|right)|Train_Static_1_(?:Subway|Cargo|Standard)|Train_Moving_3_Standard|Train_Ramp|Train_Start|blocker_jump|blocker_roll)',n['name'])]
-rootnames+=['board_default','currency_coin','powerups_coinMagnet','powerups_superSneakers','powerups_2xMultiplier','Jetpack_Prop']
+rootnames=[n['name']for i,n in env['nodes'].items()if i in env['roots']and n['name'].startswith('IrelandSpring_')]
+rootnames+=['board_default','currency_coin','currency_coin_double','currency_key','powerups_coinMagnet','powerups_superSneakers','powerups_2xMultiplier','powerups_jetpack','powerups_shield','powerups_mysteryPowerup','Jetpack_Prop']
+rootnames=list(dict.fromkeys(rootnames))
 manifest={'format':'recovered-native-render-1','thirdParty':True,'sourceAPK':char['source'],'unitScale':scale,'environment':{},'character':{'meshes':[],'clips':{}},'limitations':['Native clips bake recovered skin transforms at 30Hz; linear vertex interpolation replaces original Animator blending.','Static shadow/particle-only materials omitted from native baking.','Scene assembly, collision volumes, menus and economy remain reconstruction code.']}
 blob=bytearray()
 def append(a):
@@ -41,7 +42,7 @@ for name in rootnames:
   local=matrix((0,0,0)if isroot else n['position'],n['rotation'],n['scale']);world=parent@local
   if n['mesh'] and n['rendererEnabled'] and n['materials']:
    material_ids=n['materials']
-   binding='common_Props_Hoverboard_mat' if n['name']=='board_default_base' else 'common_Pickups_coins_mat' if n['name']=='currency_coin' else 'common_Pickups_mat' if n['name'] in ['powerups_coinMagnet','powerups_superSneakers','powerups_2xMultiplier'] else None
+   binding='common_Props_Hoverboard_mat' if n['name']=='board_default_base' else 'common_Pickups_coins_mat' if n['name']=='currency_coin' else 'common_Pickups_mat' if n['name'] in ['powerups_coinMagnet','powerups_superSneakers','powerups_2xMultiplier','powerups_jetpack','powerups_shield','powerups_mysteryPowerup'] else None
    if binding:material_ids=[next(i for i,m in env['materials'].items()if m['name']==binding)]*len(material_ids)
    batches.extend(primitive_mesh(env['meshes'][n['mesh']],world,material_ids))
   for c in n['children']:walk(c,world)
