@@ -12,10 +12,11 @@ class GraffitiTitle(context:Context):View(context){
 }
 class PowerMeters(context:Context):View(context){
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val appContext=context.applicationContext
     private val values=DoubleArray(5)
     private val keys=arrayOf("magnet","jetpack","boots","multiplier","board")
     private val durations=doubleArrayOf(12.0,10.0,12.0,12.0,20.0)
-    private fun sprite(name:String):Bitmap?=try{context.assets.open("recovered/environment/sprites/$name").use{BitmapFactory.decodeStream(it)}}catch(_:Exception){null}
+    private fun sprite(name:String):Bitmap?=try{appContext.assets.open("recovered/environment/sprites/$name").use{BitmapFactory.decodeStream(it)}}catch(_:Exception){null}
     private val icons=arrayOf(
         sprite("Icon_Coin_Range_01_c63c3b4d.png"),
         sprite("icon_jetpack_small_46bcde8f.png"),
