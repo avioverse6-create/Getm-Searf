@@ -101,8 +101,15 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         if(menu)draw("IrelandSpring_Train_Start",x=-e.tuning.laneWidth.toFloat(),z=3f)
         for(item in e.entities)if(!item.used&&item.attraction==null){val z=(e.distance-item.z+item.movement).toFloat();if(z in -200f..20f)entity(item.kind,item.lane*e.tuning.laneWidth.toFloat(),item.y.toFloat(),z,item.length.toFloat())}
         if(e.powers.getValue("board")>0)draw("board_default",e.x.toFloat(),e.y.toFloat()-.1f,0f,rotation=90f)
-        if(!menu&&e.powers.getValue("jetpack")>0){val flicker=sin(clock*17).toFloat()*.045f;draw("Jetpack_Prop",e.x.toFloat(),e.y.toFloat()+.92f+sin(clock*6).toFloat()*.045f,-.34f,.72f,.72f,.72f,sin(clock*2.5).toFloat()*2.5f);line((0..8).map{i->floatArrayOf(e.x.toFloat()+sin(clock*15+i*.8).toFloat()*(.035f+i*.008f),e.y.toFloat()+.66f-i*.105f+flicker,-.42f-i*.045f)},.78f,true)}
         drawCharacter(menu)
+        if(!menu&&e.powers.getValue("jetpack")>0){
+            // The runner faces down-track (-Z), so the backpack sits on the visible back (+Z).
+            // Draw it after Jake; its camera-facing offset keeps the recovered mesh from being depth-occluded.
+            val flicker=sin(clock*17).toFloat()*.045f
+            val packY=e.y.toFloat()+.92f+sin(clock*6).toFloat()*.025f
+            draw("Jetpack_Prop",e.x.toFloat(),packY,.30f,.72f,.72f,.72f,sin(clock*2.5).toFloat()*1.5f)
+            line((0..8).map{i->floatArrayOf(e.x.toFloat()+sin(clock*15+i*.8).toFloat()*(.035f+i*.008f),e.y.toFloat()+.66f-i*.105f+flicker,.26f-i*.045f)},.78f,true)
+        }
         if(!menu&&e.powers.getValue("jetpack")>0){val pulse=.85f+sin(clock*13).toFloat()*.12f;drawSprite("recovered/environment/textures/jetpack_trail_abea9c76.png",e.x.toFloat(),e.y.toFloat()-.28f,-.58f,.34f,.88f,.72f,floatArrayOf(1f,.72f,.32f,1f),sin(clock*8).toFloat()*3f);for(i in 0..2){val t=clock*5+i*2.1;drawSprite("recovered/environment/textures/common_Jetpack_Smoke_8c8c1a18.png",e.x.toFloat()+sin(t).toFloat()*.11f,e.y.toFloat()-.55f-i*.16f,-.62f-i*.025f,.30f+i*.07f,.27f+i*.06f,.34f*pulse,floatArrayOf(.78f,.86f,.94f,1f),sin(t*.7).toFloat()*18f)}}
         val mount=floatArrayOf(e.x.toFloat()+magnetMount[0],e.y.toFloat()+magnetMount[1],magnetMount[2]);val target=mount.copyOf();target[1]+=.23f
         if(magnetWeight>.01f){entity("magnet",mount[0],mount[1],mount[2],0f,.74f,-7f);val radius=.49f*(1+sin(clock*7).toFloat()*.08f+magnetPulse*.32f);line((0..48).map{i->val angle=i*2*PI/48;floatArrayOf(mount[0]+cos(angle).toFloat()*radius,mount[1]+sin(angle).toFloat()*radius,mount[2]-.04f)},.15f+magnetPulse*.6f)}
