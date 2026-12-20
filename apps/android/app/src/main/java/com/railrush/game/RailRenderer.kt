@@ -125,6 +125,12 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
             for(row in 0..1)for(col in intArrayOf(-1,1)){val wx=x+col*.48f;val wy=.72f+row*.72f;val a=wx-.19f;val b=wx+.19f
                 tri(a,wy,b,wy,b,wy+.34f,z+.025f);tri(a,wy,b,wy+.34f,a,wy+.34f,z+.025f)}
             tri(x-.22f,0f,x+.22f,0f,x+.22f,.72f,z+.03f);tri(x-.22f,0f,x+.22f,.72f,x-.22f,.72f,z+.03f)}}
+        pass(floatArrayOf(.72f,.12f,.16f,1f)){for(i in 0..5)for(side in intArrayOf(-1,1)){val x=side*6.45f;val z=-10f-i*14f+offset;val y=.12f;val w=.34f;val h=.42f
+            tri(x-w,y,x+w,y,x+w,y+h,z);tri(x-w,y,x+w,y+h,x-w,y+h,z)}}
+        pass(floatArrayOf(1f,.78f,.20f,1f)){for(i in 0..5)for(side in intArrayOf(-1,1)){val x=side*6.45f;val z=-10f-i*14f+offset;val y=.12f;val w=.34f;val h=.42f
+            tri(x-.055f,y,x+.055f,y,x+.055f,y+h,z-.012f);tri(x-.055f,y,x+.055f,y+h,x-.055f,y+h,z-.012f)
+            tri(x-w,y+h-.09f,x+w,y+h-.09f,x+w,y+h-.04f,z-.013f);tri(x-w,y+h-.09f,x+w,y+h-.04f,x-w,y+h-.04f,z-.013f)}}
+        pass(floatArrayOf(.98f,.84f,.39f,1f)){for(i in 0..5)for(side in intArrayOf(-1,1)){val x=side*6.45f;val z=-10f-i*14f+offset;for(b in 0..2){val bx=x+(b-1)*.19f;tri(bx-.035f,1.9f,bx+.035f,1.9f,bx+.035f,1.97f,z);tri(bx-.035f,1.9f,bx+.035f,1.97f,bx-.035f,1.97f,z)}}}
     }
     private fun drawMoneyBackpack(playerX:Float,playerY:Float,menu:Boolean){
         fun tri(x1:Float,y1:Float,z1:Float,x2:Float,y2:Float,z2:Float,x3:Float,y3:Float,z3:Float){lineWork.put(x1).put(y1).put(z1).put(0f).put(0f);lineWork.put(x2).put(y2).put(z2).put(0f).put(0f);lineWork.put(x3).put(y3).put(z3).put(0f).put(0f)}
