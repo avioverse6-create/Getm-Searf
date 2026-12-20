@@ -41,3 +41,15 @@
 .menu-runner img{width:56px;height:56px;object-fit:contain}
 .reference-menu-bottom{bottom:max(4vh,env(safe-area-inset-bottom))}
 @media(max-width:500px){.menu-logo{top:11%;height:145px}.menu-runner{top:34%;font-size:10px}.menu-runner img{width:45px;height:45px}}
+
+.shop-row,.mission-row,.settings-row{background:url('../recovered/environment/sprites/panel_smallReward_1d967cf8.png') center/100% 100% no-repeat;border:0;margin:5px 0;padding:13px 12px;color:#fff4d5}
+.swatch{background:url('../recovered/environment/sprites/icon_faceJake_01_8833582a.png') center/contain no-repeat;border:0;border-radius:0;box-shadow:none}
+.swatch:after{display:none}
+.row-copy{color:#fff3c9;text-shadow:1px 1px 2px #31466c}
+.row-copy small{color:#d9e8ef}
+.progress{background:url('../recovered/environment/sprites/bar_pointed_BG_85621054.png') center/100% 100% no-repeat;height:16px;padding:3px;border-radius:0}
+.progress>i{background:url('../recovered/environment/sprites/bar_pointed_Fill_74bee46c.png') center/100% 100% no-repeat;border-radius:0}
+.result-stat{background:url('../recovered/environment/sprites/panel_smallReward_1d967cf8.png') center/100% 100% no-repeat;border-radius:0;color:#fff3d0}
+.result-stat.score{background:url('../recovered/environment/sprites/Base_Banner_Splatter_5976c3c9.png') center/100% 100% no-repeat}
+.result-stat small,.result-stat.score small{color:#e6edf2}
+.settings-row input{accent-color:#f8df3a}
