@@ -53,3 +53,13 @@
 .result-stat.score{background:url('/recovered/environment/sprites/Base_Banner_Splatter_5976c3c9.png') center/100% 100% no-repeat}
 .result-stat small,.result-stat.score small{color:#e6edf2}
 .settings-row input{accent-color:#f8df3a}
+
+.reference-menu-bottom .menu-links{width:min(480px,100%);gap:7px}
+.reference-menu-bottom .menu-links button:nth-child(3){background-image:url('/recovered/environment/sprites/Btn_Main_Me_bbf9a0f6.png')}
+.reference-menu-bottom .menu-links button:nth-child(4){background-image:url('/recovered/environment/sprites/Btn_Main_Events_0b2dcb62.png')}
+.event-art{width:64px;height:64px;object-fit:contain;flex-shrink:0}
+.board-gallery{display:flex;gap:8px;overflow-x:auto;padding:10px 0 16px}
+.board-gallery>div{flex:0 0 104px;text-align:center;background:url('/recovered/environment/sprites/panel_smallReward_1d967cf8.png') center/100% 100% no-repeat;padding:7px}
+.board-gallery img{width:90px;height:58px;object-fit:contain;display:block}
+.board-gallery small{font-size:9px;font-weight:850;color:#fff4d5}
+@media(max-width:500px){.reference-menu-bottom .menu-links{gap:4px}.reference-menu-bottom .menu-links button{font-size:9px;padding:8px 3px;min-height:53px}}
