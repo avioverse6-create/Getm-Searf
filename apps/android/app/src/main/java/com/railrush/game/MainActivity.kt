@@ -52,6 +52,27 @@ class MainActivity:Activity() {
     private fun addButton(text:String,enabled:Boolean=true,action:()->Unit){val b=button(text,action);b.isEnabled=enabled;b.alpha=if(enabled)1f else .48f;panel?.addView(b,LinearLayout.LayoutParams(-1,dp(56)).apply{topMargin=dp(5);bottomMargin=dp(2)})}
     private fun clearPanel(){panelScroll?.let{root.removeView(it)};panel?.let{if(it.parent===root)root.removeView(it)};panelScroll=null;panel=null}
     private fun card(title:String,subtitle:String){clearPanel();panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(22),dp(26),dp(22),dp(24));background=uiSprite("panel_smallReward_1d967cf8.png");elevation=dp(14).toFloat()};panelScroll=ScrollView(this).apply{isFillViewport=false;clipToPadding=false;setPadding(0,dp(8),0,dp(8));addView(panel,ScrollView.LayoutParams(-1,-2))};val p=FrameLayout.LayoutParams(min(resources.displayMetrics.widthPixels-dp(24),dp(410)),min(resources.displayMetrics.heightPixels-dp(50),dp(690)),Gravity.CENTER);root.addView(panelScroll,p);panel!!.addView(label(title,29,Color.rgb(255,222,75)).apply{typeface=Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC);setShadowLayer(3f,1f,2f,Color.rgb(40,54,94))});panel!!.addView(label(subtitle,14,Color.WHITE).apply{setPadding(dp(6),dp(2),dp(6),dp(12))});}
+    /** Reusable Subway-style tile and atlas progress meter for mission/shop screens. */
+    private fun spriteTile(title:String,detail:String,iconName:String?=null):LinearLayout {
+        val tile=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(10),dp(8),dp(10),dp(8));background=uiSprite("panel_smallReward_1d967cf8.png")}
+        if(iconName!=null)try{val icon=ImageView(this);icon.setImageDrawable(uiSprite(iconName));icon.scaleType=ImageView.ScaleType.FIT_CENTER;tile.addView(icon,LinearLayout.LayoutParams(dp(62),dp(62)).apply{rightMargin=dp(10)})}catch(_:Exception){}
+        val texts=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;gravity=Gravity.CENTER_VERTICAL}
+        texts.addView(uiLabel(title,18,Color.rgb(255,224,74)))
+        texts.addView(label(detail,13,Color.WHITE).apply{gravity=Gravity.LEFT})
+        tile.addView(texts,LinearLayout.LayoutParams(0,-2,1f))
+        return tile
+    }
+    private fun addMissionCard(title:String,progress:String,fraction:Double,reward:Int,complete:Boolean,claimed:Boolean,onClaim:()->Unit){
+        val tile=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),dp(9),dp(12),dp(9));background=uiSprite("panel_smallReward_1d967cf8.png")}
+        tile.addView(uiLabel(title,18,Color.rgb(255,224,74)))
+        tile.addView(label(progress,13,Color.WHITE))
+        val bar=FrameLayout(this).apply{background=uiSprite("bar_pointed_BG_85621054.png");setPadding(dp(3),dp(3),dp(3),dp(3))}
+        val fill=ImageView(this).apply{setImageDrawable(uiSprite("bar_pointed_Fill_74bee46c.png"));scaleType=ImageView.ScaleType.FIT_XY}
+        bar.addView(fill,FrameLayout.LayoutParams((dp(270)*fraction.coerceIn(0.0,1.0)).toInt(),dp(15),Gravity.LEFT or Gravity.CENTER_VERTICAL))
+        tile.addView(bar,LinearLayout.LayoutParams(-1,dp(22)).apply{topMargin=dp(5);bottomMargin=dp(5)})
+        panel?.addView(tile,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(7)})
+        addButton(if(claimed)"REWARD CLAIMED" else if(complete)"CLAIM +$reward COINS" else "REWARD  +$reward COINS",complete&&!claimed,onClaim)
+    }
     private fun startRun(){synchronized(engine){settle();engine.boards=save.boards;engine.start()};sound.start();screen="";syncUI(true)}
     private fun settle(){if(!engine.settled&&engine.mode!=Mode.MENU&&engine.distance>0){save.wallet+=engine.coins;save.totalCoins+=engine.coins;save.totalDistance+=engine.distance;save.runs++;save.best=max(save.best,engine.score);val reachedLevel=1+save.totalDistance.toInt()/5000;while(save.profileLevel<reachedLevel){save.profileLevel++;save.wallet+=100};save.boards=engine.boards;engine.settled=true;save.store()}}
     private fun syncUI(force:Boolean=false){synchronized(engine){val m=engine.mode;if(System.currentTimeMillis()-lastLog>2000){lastLog=System.currentTimeMillis();android.util.Log.i("RailRush", "mode=$m d=${engine.distance.toInt()} x=${engine.x} y=${engine.y} coins=${engine.coins} score=${engine.score} entities=${engine.entities.size} powers=${engine.powers}")};val active=m==Mode.RUNNING||m==Mode.STARTING||m==Mode.COLLISION;hud.visibility=if(active)View.VISIBLE else View.GONE;boardButton.visibility=if(m==Mode.RUNNING)View.VISIBLE else View.GONE;boardButton.text=if(engine.powers.getValue("board")>0)"BOARD ACTIVE" else "BOARD · ${engine.boards}";stats.text="${if(engine.powers.getValue("multiplier")>0)"×2" else "×1"} ⭐ ${engine.score.toString().padStart(6,'0')}";coinAmount.text=engine.coins.toString();powers.text="";meters.visibility=if(active)View.VISIBLE else View.GONE;meters.update(engine.powers)
@@ -64,13 +85,37 @@ class MainActivity:Activity() {
     private fun showResults(){screen="results";card("RUN COMPLETE","DISTANCE  ${engine.distance.toInt()} M");panel!!.addView(label("${engine.score}",54,Color.rgb(255,224,70)).apply{typeface=Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC)});panel!!.addView(label("SCORE",12));panel!!.addView(label("+${engine.coins} COINS EARNED   ·   BEST ${save.best}",16));addButton("Run again  →"){startRun()};addButton("Home"){engine.menu();syncUI(true)}}
     private fun showShop(){
         screen="shop";card("SHOP","CHARACTERS  ·  BOARDS  ·  UPGRADES");panel!!.addView(coinBadge(save.wallet));panel!!.addView(uiLabel("CHARACTERS",16).apply{background=uiSprite("Btn_Tab_Blue_01_03fb84e2.png");setPadding(dp(8),dp(7),dp(8),dp(7))})
-        for((id,cost) in listOf("coral" to 0,"mint" to 120,"violet" to 240)){val owned=id in save.unlocked;addButton("${when(id){"coral"->"Jake";"mint"->"Outfit 1";else->"Outfit 2"}}  ·  ${if(id==save.skin)"Selected" else if(owned)"Wear" else "$cost COINS"}",owned||save.wallet>=cost){if(!owned){save.wallet-=cost;save.unlocked.add(id)};save.skin=id;renderer.skin=id;save.store();showShop()}}
+        for((id,cost) in listOf("coral" to 0,"mint" to 120,"violet" to 240)){
+            val owned=id in save.unlocked
+            val tile=spriteTile(when(id){"coral"->"JAKE";"mint"->"OUTFIT 01";else->"OUTFIT 02"},when{id==save.skin->"CURRENTLY EQUIPPED";owned->"UNLOCKED · TAP WEAR";else->"UNLOCK FOR $cost COINS"},"icon_faceJake_01_8833582a.png")
+            panel!!.addView(tile,LinearLayout.LayoutParams(-1,dp(82)).apply{bottomMargin=dp(5)})
+            addButton(if(id==save.skin)"EQUIPPED" else if(owned)"WEAR" else "UNLOCK · $cost COINS",owned||save.wallet>=cost){if(!owned){save.wallet-=cost;save.unlocked.add(id)};save.skin=id;renderer.skin=id;save.store();showShop()}
+        }
         panel!!.addView(uiLabel("POWER-UP UPGRADES",16,Color.rgb(255,232,128)).apply{background=uiSprite("Btn_Tab_Blue_01_03fb84e2.png");setPadding(dp(8),dp(8),dp(8),dp(8))})
         val upgrades=listOf(Triple("MAGNET","magnet",save.magnetLevel),Triple("JETPACK","jetpack",save.jetpackLevel),Triple("SUPER SNEAKERS","boots",save.bootsLevel),Triple("2× SCORE","multiplier",save.multiplierLevel))
         for((title,key,level) in upgrades){val cost=120*(level+1);val maxed=level>=3;addButton("$title  ·  LV $level/3  ·  ${if(maxed)"MAX LEVEL" else "+15% DURATION · $cost COINS"}",!maxed&&save.wallet>=cost){save.wallet-=cost;when(key){"magnet"->{save.magnetLevel++;engine.tuning=engine.tuning.copy(magnetSeconds=engine.tuning.magnetSeconds*1.15,magnetRadius=engine.tuning.magnetRadius+.9)};"jetpack"->{save.jetpackLevel++;engine.tuning=engine.tuning.copy(jetpackSeconds=engine.tuning.jetpackSeconds*1.15)};"boots"->{save.bootsLevel++;engine.tuning=engine.tuning.copy(bootsSeconds=engine.tuning.bootsSeconds*1.15)};"multiplier"->{save.multiplierLevel++;engine.tuning=engine.tuning.copy(multiplierSeconds=engine.tuning.multiplierSeconds*1.15)}};save.store();showShop()}}
-        panel!!.addView(uiLabel("HOVERBOARDS",16).apply{background=uiSprite("Btn_Tab_Blue_01_03fb84e2.png");setPadding(dp(8),dp(7),dp(8),dp(7))});addButton("3 HOVERBOARDS  ·  30 COINS",save.wallet>=30){save.wallet-=30;save.boards+=3;engine.boards=save.boards;save.store();showShop()};addButton("Back"){showMenu()}
+        panel!!.addView(uiLabel("HOVERBOARDS",16).apply{background=uiSprite("Btn_Tab_Blue_01_03fb84e2.png");setPadding(dp(8),dp(7),dp(8),dp(7))})
+        panel!!.addView(spriteTile("HOVERBOARD PACK","3 CHARGES · OWNED: ${save.boards}","HoverBoard_0_1ed0ef52.png"),LinearLayout.LayoutParams(-1,dp(88)).apply{bottomMargin=dp(5)})
+        addButton("BUY 3 HOVERBOARDS · 30 COINS",save.wallet>=30){save.wallet-=30;save.boards+=3;engine.boards=save.boards;save.store();showShop()}
+        addButton("Back"){showMenu()}
     }
-    private fun showMissions(){screen="missions";card("MISSIONS","COMPLETE CHALLENGES  ·  CLAIM REWARDS");panel!!.addView(coinBadge(save.wallet));val rows=listOf(Triple("coins25","${min(save.totalCoins,25)} / 25 coins collected",save.totalCoins>=25) to 40,Triple("distance1000","${min(save.totalDistance.toInt(),1000)} / 1,000 metres run",save.totalDistance>=1000) to 60,Triple("runs3","${min(save.runs,3)} / 3 runs completed",save.runs>=3) to 30,Triple("powerups10","${min(save.totalPowerups,10)} / 10 power-ups collected",save.totalPowerups>=10) to 70,Triple("jumps25","${min(save.totalJumps,25)} / 25 jumps",save.totalJumps>=25) to 45,Triple("rolls25","${min(save.totalRolls,25)} / 25 rolls",save.totalRolls>=25) to 45,Triple("score5000","${min(save.best,5000)} / 5,000 best score",save.best>=5000) to 100);for((row,reward)in rows){val(id,progress,complete)=row;val claimed=id in save.claimed;addButton("$progress  ·  ${if(claimed)"CLAIMED" else if(complete)"CLAIM +$reward" else "+$reward COINS"}",complete&&!claimed){save.claimed.add(id);save.wallet+=reward;save.store();showMissions()}};addButton("Back"){showMenu()}}
+    private fun showMissions(){
+        screen="missions";card("MISSIONS","COMPLETE CHALLENGES  ·  CLAIM REWARDS");panel!!.addView(coinBadge(save.wallet))
+        val rows=listOf(
+            arrayOf("COIN COLLECTOR","${min(save.totalCoins,25)} / 25 COINS",(save.totalCoins/25.0).coerceIn(0.0,1.0),40,"coins25",save.totalCoins>=25),
+            arrayOf("DISTANCE RUNNER","${min(save.totalDistance.toInt(),1000)} / 1,000 M",(save.totalDistance/1000.0).coerceIn(0.0,1.0),60,"distance1000",save.totalDistance>=1000),
+            arrayOf("THREE RUNS","${min(save.runs,3)} / 3 RUNS",(save.runs/3.0).coerceIn(0.0,1.0),30,"runs3",save.runs>=3),
+            arrayOf("POWER HUNTER","${min(save.totalPowerups,10)} / 10 POWER-UPS",(save.totalPowerups/10.0).coerceIn(0.0,1.0),70,"powerups10",save.totalPowerups>=10),
+            arrayOf("JUMP MASTER","${min(save.totalJumps,25)} / 25 JUMPS",(save.totalJumps/25.0).coerceIn(0.0,1.0),45,"jumps25",save.totalJumps>=25),
+            arrayOf("ROLL MASTER","${min(save.totalRolls,25)} / 25 ROLLS",(save.totalRolls/25.0).coerceIn(0.0,1.0),45,"rolls25",save.totalRolls>=25),
+            arrayOf("HIGH SCORE","${min(save.best,5000)} / 5,000 POINTS",(save.best/5000.0).coerceIn(0.0,1.0),100,"score5000",save.best>=5000)
+        )
+        for(row in rows){
+            val title=row[0] as String;val progress=row[1] as String;val fraction=row[2] as Double;val reward=row[3] as Int;val id=row[4] as String;val complete=row[5] as Boolean;val claimed=id in save.claimed
+            addMissionCard(title,progress,fraction,reward,complete,claimed){save.claimed.add(id);save.wallet+=reward;save.store();showMissions()}
+        }
+        addButton("Back to menu"){showMenu()}
+    }
     private fun showSettings(){val paused=engine.mode==Mode.PAUSED;screen="settings";card("SETTINGS","AUDIO  ·  CONTROLS  ·  GAMEPLAY");addButton(if(save.muted)"Sound: muted" else "Sound: on"){save.muted=!save.muted;save.store();sound.volume();showSettings()};panel!!.addView(uiLabel("SOUND",16).apply{background=uiSprite("Btn_Tab_Blue_01_03fb84e2.png");setPadding(dp(8),dp(7),dp(8),dp(7))});panel!!.addView(label("VOLUME  ${(save.volume*100).toInt()}%",14));panel!!.addView(SeekBar(this).apply{max=100;progress=(save.volume*100).toInt();setOnSeekBarChangeListener(object:SeekBar.OnSeekBarChangeListener{override fun onProgressChanged(s:SeekBar?,p:Int,user:Boolean){save.volume=p/100.0;sound.volume();save.store()};override fun onStartTrackingTouch(s:SeekBar?){};override fun onStopTrackingTouch(s:SeekBar?){} })});panel!!.addView(uiLabel("CONTROLS",16).apply{background=uiSprite("Btn_Tab_Blue_01_03fb84e2.png");setPadding(dp(8),dp(7),dp(8),dp(7))});panel!!.addView(label("SWIPE LEFT / RIGHT  ·  CHANGE LANES\nSWIPE UP  ·  JUMP\nSWIPE DOWN  ·  ROLL\nDOUBLE TAP  ·  HOVERBOARD\nPICKUPS  ·  MAGNET, JETPACK, SNEAKERS, ×2",14));addButton("Back"){if(paused)showPause()else showMenu()}}
     override fun onPause(){super.onPause();if(::engine.isInitialized){synchronized(engine){engine.pause()};sound.pause();surface.onPause();save.store()}}
     override fun onResume(){super.onResume();if(::surface.isInitialized){surface.onResume();syncUI(true)}}
