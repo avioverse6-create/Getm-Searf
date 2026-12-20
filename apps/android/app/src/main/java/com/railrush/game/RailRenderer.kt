@@ -39,7 +39,7 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
     private fun shader(type:Int,source:String):Int {val id=glCreateShader(type);glShaderSource(id,source);glCompileShader(id);val status=IntArray(1);glGetShaderiv(id,GL_COMPILE_STATUS,status,0);check(status[0]!=0){glGetShaderInfoLog(id)};return id}
     override fun onSurfaceCreated(gl:GL10?,config:EGLConfig?) {
         glClearColor(.72f,.86f,.96f,1f);glEnable(GL_DEPTH_TEST);glDisable(GL_CULL_FACE);textureIds.clear();prefabs.clear();character.clear();outfits.clear()
-        program=glCreateProgram();glAttachShader(program,shader(GL_VERTEX_SHADER,"precision highp float; attribute vec3 p; attribute vec2 uv; uniform mat4 m; varying vec2 tex; varying float fog; void main(){gl_Position=m*vec4(p,1.0);tex=uv;fog=clamp((gl_Position.w-83.2)/82.0,0.0,1.0);}"));glAttachShader(program,shader(GL_FRAGMENT_SHADER,"precision mediump float; uniform sampler2D atlas; uniform vec4 tint; varying vec2 tex; varying float fog; void main(){vec4 c=texture2D(atlas,tex)*tint;if(c.a<0.05)discard;vec3 winter=mix(c.rgb,vec3(.82,.89,.96),0.18);gl_FragColor=vec4(mix(winter,vec3(.78,.86,.93),fog),c.a);}"));glLinkProgram(program);val status=IntArray(1);glGetProgramiv(program,GL_LINK_STATUS,status,0);check(status[0]!=0){glGetProgramInfoLog(program)}
+        program=glCreateProgram();glAttachShader(program,shader(GL_VERTEX_SHADER,"precision highp float; attribute vec3 p; attribute vec2 uv; uniform mat4 m; varying vec2 tex; varying float fog; void main(){gl_Position=m*vec4(p,1.0);gl_PointSize=3.0;tex=uv;fog=clamp((gl_Position.w-83.2)/82.0,0.0,1.0);}"));glAttachShader(program,shader(GL_FRAGMENT_SHADER,"precision mediump float; uniform sampler2D atlas; uniform vec4 tint; varying vec2 tex; varying float fog; void main(){vec4 c=texture2D(atlas,tex)*tint;if(c.a<0.05)discard;vec3 winter=mix(c.rgb,vec3(.82,.89,.96),0.18);gl_FragColor=vec4(mix(winter,vec3(.78,.86,.93),fog),c.a);}"));glLinkProgram(program);val status=IntArray(1);glGetProgramiv(program,GL_LINK_STATUS,status,0);check(status[0]!=0){glGetProgramInfoLog(program)}
         pos=glGetAttribLocation(program,"p");uv=glGetAttribLocation(program,"uv");matrix=glGetUniformLocation(program,"m");tintUniform=glGetUniformLocation(program,"tint");glUseProgram(program);glUniform1i(glGetUniformLocation(program,"atlas"),0)
         val environment=manifest.getJSONObject("environment")
         environment.keys().forEach {name->val batches=environment.getJSONObject(name).getJSONArray("batches");prefabs[name]=(0 until batches.length()).map{i->val b=batches.getJSONObject(i);val id=bufferId();glBindBuffer(GL_ARRAY_BUFFER,id);glBufferData(GL_ARRAY_BUFFER,b.getInt("bytes"),floats(b.getInt("offset"),b.getInt("bytes")/4),GL_STATIC_DRAW);Batch(id,b.getInt("vertices"),texture(path(b.getString("texture"))),b.optString("blend")=="add",FloatArray(4){b.getJSONArray("color").getDouble(it).toFloat()})}}
@@ -78,6 +78,25 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         lineWork.clear();vertices.forEach{p->lineWork.put(p[0]).put(p[1]).put(p[2]).put(0f).put(0f)};lineWork.flip()
         transform(0f,0f,0f);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE);glDepthMask(false);val color=tint?:floatArrayOf(1f,.91f,.56f,alpha);glUniform4fv(tintUniform,1,color,0);glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,vertices.size*20,lineWork,GL_DYNAMIC_DRAW);bind(trailVbo,whiteTexture);glLineWidth(2f);glDrawArrays(if(ribbon)GL_TRIANGLE_STRIP else GL_LINE_STRIP,0,vertices.size);glDepthMask(true)
     }
+    private fun drawSnow(playerX:Float){
+        val count=42
+        lineWork.clear()
+        for(i in 0 until count){
+            val seed=i.toFloat()
+            val fall=((clock*(.55+((i*17)%11)*.035)+seed*.173)%1.0).toFloat()
+            val x=playerX+(((i*37)%29)-14)*.48f+sin((clock*.35+seed)*1.7).toFloat()*.16f
+            val y=7.2f-fall*7.0f
+            val z=3.0f-((i*19)%37)*.62f
+            lineWork.put(x).put(y).put(z).put(0f).put(0f)
+        }
+        lineWork.flip()
+        transform(0f,0f,0f)
+        glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(false)
+        glUniform4f(tintUniform,.91f,.97f,1f,.88f)
+        glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,count*20,lineWork,GL_DYNAMIC_DRAW)
+        bind(trailVbo,whiteTexture);glPointSize(3f);glDrawArrays(GL_POINTS,0,count)
+        glDepthMask(true);glDisable(GL_BLEND)
+    }
     override fun onDrawFrame(gl:GL10?){val now=System.nanoTime();val dt=if(last==0L)0.0 else min(.05,(now-last)/1e9);last=now;synchronized(engine){engine.frame(dt);val e=engine;val menu=e.mode==Mode.MENU;val animating=e.mode==Mode.RUNNING||e.mode==Mode.COLLISION
         val holding=!menu&&e.mode!=Mode.STARTING&&(e.powers.getValue("magnet")>0||e.entities.any{!it.used&&it.attraction!=null})
         if(menu||e.mode==Mode.STARTING)magnetWeight=0f else if(animating)magnetWeight=(magnetWeight+(if(holding)1f else -1f)*dt.toFloat()*5).coerceIn(0f,1f)
@@ -90,6 +109,7 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         if(e.powers.getValue("board")>0)draw("board_default",e.x.toFloat(),e.y.toFloat()-.1f,0f,rotation=90f)
         if(!menu&&e.powers.getValue("jetpack")>0){val flicker=sin(clock*17).toFloat()*.045f;draw("Jetpack_Prop",e.x.toFloat(),e.y.toFloat()+.9f+sin(clock*6).toFloat()*.045f,.25f,.6f,.6f,.6f,sin(clock*2.5).toFloat()*2.5f);line((0..6).map{i->floatArrayOf(e.x.toFloat()+sin(clock*15+i*.8).toFloat()*(.035f+i*.008f),e.y.toFloat()+.72f-i*.13f+flicker,.28f+i*.045f)},.78f,true)}
         drawCharacter(menu)
+        drawSnow(if(menu)0f else e.x.toFloat())
         if(fireAura&&!menu&&animating){
             for(ring in 0..2){val radius=.34f+ring*.16f+sin(clock*8+ring).toFloat()*.035f;line((0..32).map{i->val a=i*2*PI/32;floatArrayOf(e.x.toFloat()+cos(a).toFloat()*radius,.10f+ring*.025f,sin(a).toFloat()*radius)},.62f,true,floatArrayOf(1f,.22f+ring*.12f,.025f,.72f))}
             for(i in 0..5){val a=clock*4+i*PI/3;val x=e.x.toFloat()+cos(a).toFloat()*.34f;val z=sin(a).toFloat()*.34f;line(listOf(floatArrayOf(x,.12f,z),floatArrayOf(x+sin(clock*9+i).toFloat()*.035f,.25f+abs(sin(clock*6+i)).toFloat()*.22f,z)),.7f,false,floatArrayOf(1f,.32f,.035f,.75f))}
