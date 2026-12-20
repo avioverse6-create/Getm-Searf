@@ -68,7 +68,7 @@ class Engine(val tuning:Tuning=Tuning(), val route:List<Template> = emptyList())
                     if(powers.getValue("magnet")>0&&range<tuning.magnetRadius&&abs(e.y-body)<4){e.attraction=CoinFlight(0.0,tuning.magnetFlightBase+range*tuning.magnetFlightPerUnit,e.lane*tuning.laneWidth,e.y,distance-e.z)}
                     else if(side<tuning.coinHalfWidth&&oldD-tuning.coinHalfDepth<=z&&z<=distance+tuning.coinHalfDepth&&abs(e.y-body)<tuning.coinHalfHeight){e.used=true;coins++;onEvent?.invoke("coin")}
                 }
-            }else if(e.kind in powers.keys){if(side<1&&oldD-1<=z&&z<=distance+1&&abs(e.y-body)<1.4){e.used=true;powers[e.kind]=tuning.duration(e.kind);onEvent?.invoke("power")}}
+            }else if(e.kind in powers.keys){if(side<1&&oldD-1<=z&&z<=distance+1&&abs(e.y-body)<1.4){e.used=true;powers[e.kind]=tuning.duration(e.kind);onEvent?.invoke(if(e.kind=="jetpack"||e.kind=="magnet")e.kind else "power")}}
             else if(e.kind!="ramp"&&grace<=0&&powers.getValue("jetpack")<=0&&side<tuning.collisionHalfWidth){
                 val sweptStart=min(oldD,distance);val occupied=sweptStart<=z+e.length+.32&&distance>=z-.32
                 val hits=when(e.kind){"barrier"->y<1.05;"overhead"->y+height>1.1&&y<2.6;"train","movingTrain"->y<2.92;else->false}
