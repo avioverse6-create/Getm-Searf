@@ -80,5 +80,5 @@ class Engine(val tuning:Tuning=Tuning(), val route:List<Template> = emptyList())
         if(mode==Mode.RUNNING)spawn()
     }
     private fun spawn(){if(route.isEmpty())return;while(route[next].z+cycle*tuning.routeCycle<=distance+tuning.generationAhead){val t=route[next];if(t.z+cycle*tuning.routeCycle>=distance-1){val e=if(pool.isNotEmpty())pool.removeFirst()else Entity();e.set(t,cycle,tuning.routeCycle);entities.add(e)};next++;if(next>=route.size){next=0;cycle++}}}
-    fun crash(){if(mode!=Mode.RUNNING||grace>0||powers.getValue("jetpack")>0)return;if(powers.getValue("board")>0){powers["board"]=0.0;grace=tuning.boardGrace;entities.forEach{if(it.kind!="coin"&&abs(it.z-it.movement-distance)<16)it.used=true};onEvent?.invoke("shield")}else{mode=Mode.COLLISION;stageTime=.6;onEvent?.invoke("crash")}}
+    fun crash(){if(mode!=Mode.RUNNING||grace>0||powers.getValue("jetpack")>0)return;if(powers.getValue("board")>0){powers["board"]=0.0;grace=tuning.boardGrace;entities.forEach{if(it.kind!="coin"&&abs(it.z-it.movement-distance)<16)it.used=true};onEvent?.invoke("shield")}else{mode=Mode.COLLISION;stageTime=1.5;onEvent?.invoke("crash")}}
 }
