@@ -71,4 +71,13 @@ class EngineTest {
         assertTrue(events.contains("jetpack"));assertTrue(events.contains("magnet"))
         assertTrue(e.powers.getValue("jetpack")>0);assertTrue(e.powers.getValue("magnet")>0)
     }
+    @Test fun permanentPowerUpgradesScaleDurationsAndMagnetReach(){
+        val base=tuning
+        val upgraded=base.copy(magnetSeconds=base.magnetSeconds*1.15,magnetRadius=base.magnetRadius+.9,jetpackSeconds=base.jetpackSeconds*1.15,bootsSeconds=base.bootsSeconds*1.15,multiplierSeconds=base.multiplierSeconds*1.15)
+        assertEquals(base.magnetSeconds*1.15,upgraded.duration("magnet"),1e-9)
+        assertEquals(base.jetpackSeconds*1.15,upgraded.duration("jetpack"),1e-9)
+        assertEquals(base.bootsSeconds*1.15,upgraded.duration("boots"),1e-9)
+        assertEquals(base.multiplierSeconds*1.15,upgraded.duration("multiplier"),1e-9)
+        assertEquals(base.magnetRadius+.9,upgraded.magnetRadius,1e-9)
+    }
 }
