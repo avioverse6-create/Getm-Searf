@@ -28,7 +28,7 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
     private val projection=FloatArray(16);private val view=FloatArray(16);private val vp=FloatArray(16);private val model=FloatArray(16);private val mvp=FloatArray(16)
     private var program=0;private var pos=0;private var uv=0;private var matrix=0;private var tintUniform=0;private var clock=0.0;private var last=0L;private var clipName="";private var clipStarted=0.0;private var previousClipName="";private var transitionStarted=0.0;private var wasAirborne=false;private var landingUntil=0.0;private var lastPlayerX=0.0;private var lastPoseClock=0.0;private var lateralLean=0f;private var lastRenderedLane=0;private var laneClipName="";private var laneClipUntil=0.0;private var wasBoardActive=false;private var boardIntroUntil=0.0
     private var magnetWeight=0f;private var magnetPulse=0f;private val magnetMount=FloatArray(3);private var trailVbo=0;private var whiteTexture=0
-    private val lineWork=ByteBuffer.allocateDirect(65*20).order(ByteOrder.nativeOrder()).asFloatBuffer()
+    private val lineWork=ByteBuffer.allocateDirect(8192*20).order(ByteOrder.nativeOrder()).asFloatBuffer()
     private var frameCount=0;private var perfStarted=0L
     private val scale=manifest.getDouble("unitScale").toFloat();private val segmentLength=180*scale
     private val camera=JSONObject(context.assets.open("config/gameplay.json").bufferedReader().use{it.readText()}).getJSONObject("camera")
@@ -78,6 +78,41 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         lineWork.clear();vertices.forEach{p->lineWork.put(p[0]).put(p[1]).put(p[2]).put(0f).put(0f)};lineWork.flip()
         transform(0f,0f,0f);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE);glDepthMask(false);val color=tint?:floatArrayOf(1f,.91f,.56f,alpha);glUniform4fv(tintUniform,1,color,0);glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,vertices.size*20,lineWork,GL_DYNAMIC_DRAW);bind(trailVbo,whiteTexture);glLineWidth(2f);glDrawArrays(if(ribbon)GL_TRIANGLE_STRIP else GL_LINE_STRIP,0,vertices.size);glDepthMask(true)
     }
+    private fun drawWinterScenery(distance:Double){
+        fun tri(x1:Float,y1:Float,x2:Float,y2:Float,x3:Float,y3:Float,z:Float){
+            lineWork.put(x1).put(y1).put(z).put(0f).put(0f)
+            lineWork.put(x2).put(y2).put(z).put(0f).put(0f)
+            lineWork.put(x3).put(y3).put(z).put(0f).put(0f)
+        }
+        fun pass(color:FloatArray,build:()->Unit){
+            lineWork.clear();build();val count=lineWork.position()/5;lineWork.flip()
+            if(count==0)return
+            transform(0f,0f,0f);glDisable(GL_BLEND);glDepthMask(true);glUniform4fv(tintUniform,1,color,0)
+            glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,count*20,lineWork,GL_DYNAMIC_DRAW)
+            bind(trailVbo,whiteTexture);glDrawArrays(GL_TRIANGLES,0,count)
+        }
+        val offset=(distance%72.0).toFloat()
+        pass(floatArrayOf(.075f,.34f,.25f,1f)){
+            for(i in 0..7){val z=-7f-i*9f+offset;for(side in intArrayOf(-1,1)){val x=side*5.45f;val h=2.15f+(i%3)*.22f
+                tri(x-.72f,.25f,x+.72f,.25f,x,h,z)
+                tri(x-.58f,.78f,x+.58f,.78f,x,h*.88f,z)
+                tri(x-.42f,1.28f,x+.42f,1.28f,x,h*.72f,z)
+            }}
+        }
+        pass(floatArrayOf(.91f,.96f,1f,.96f)){
+            for(i in 0..7){val z=-7f-i*9f+offset;for(side in intArrayOf(-1,1)){val x=side*5.45f;val h=2.15f+(i%3)*.22f
+                tri(x-.72f,.25f,x,h,z+.015f,x+.72f,.25f,z+.015f)
+                tri(x-.58f,.78f,x,h*.88f,z+.015f,x+.58f,.78f,z+.015f)
+                tri(x-.42f,1.28f,x,h*.72f,z+.015f,x+.42f,1.28f,z+.015f)
+            }}
+        }
+        pass(floatArrayOf(.36f,.20f,.10f,1f)){
+            for(i in 0..7){val z=-7f-i*9f+offset;for(side in intArrayOf(-1,1)){val x=side*5.45f
+                tri(x-.10f,.05f,x+.10f,.05f,x+.10f,.52f,z)
+                tri(x-.10f,.05f,x+.10f,.52f,x-.10f,.52f,z)
+            }}
+        }
+    }
     private fun drawSnow(playerX:Float){
         val count=42
         lineWork.clear()
@@ -109,6 +144,7 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         if(e.powers.getValue("board")>0)draw("board_default",e.x.toFloat(),e.y.toFloat()-.1f,0f,rotation=90f)
         if(!menu&&e.powers.getValue("jetpack")>0){val flicker=sin(clock*17).toFloat()*.045f;draw("Jetpack_Prop",e.x.toFloat(),e.y.toFloat()+.9f+sin(clock*6).toFloat()*.045f,.25f,.6f,.6f,.6f,sin(clock*2.5).toFloat()*2.5f);line((0..6).map{i->floatArrayOf(e.x.toFloat()+sin(clock*15+i*.8).toFloat()*(.035f+i*.008f),e.y.toFloat()+.72f-i*.13f+flicker,.28f+i*.045f)},.78f,true)}
         drawCharacter(menu)
+        drawWinterScenery(e.distance)
         drawSnow(if(menu)0f else e.x.toFloat())
         if(fireAura&&!menu&&animating){
             for(ring in 0..2){val radius=.34f+ring*.16f+sin(clock*8+ring).toFloat()*.035f;line((0..32).map{i->val a=i*2*PI/32;floatArrayOf(e.x.toFloat()+cos(a).toFloat()*radius,.10f+ring*.025f,sin(a).toFloat()*radius)},.62f,true,floatArrayOf(1f,.22f+ring*.12f,.025f,.72f))}
