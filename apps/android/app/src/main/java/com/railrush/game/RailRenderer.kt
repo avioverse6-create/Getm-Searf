@@ -17,7 +17,7 @@ import kotlin.math.*
 
 /** Native GLES renderer for byte-backed APK geometry and baked recovered skin clips. */
 class RailRenderer(private val context:Context,private val engine:Engine):GLSurfaceView.Renderer {
-    var skin="coral";var onFrame:(()->Unit)?=null
+    var skin="coral";var fireAura=false;var cashTrail=false;var onFrame:(()->Unit)?=null
     fun emit(name:String) {if(name=="coin"&&magnetWeight>0)magnetPulse=1f}
     private val manifest=JSONObject(context.assets.open("recovered/native/render.json").bufferedReader().use{it.readText()})
     private val data=context.assets.open("recovered/native/render.bin").use{it.readBytes()}.let{bytes->ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.LITTLE_ENDIAN).apply{put(bytes);rewind()}}
@@ -73,10 +73,10 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         val t=(elapsed/f.duration).coerceIn(0.0,1.0);val u=t*t*(3-2*t);val arc=sin(PI*u)
         return floatArrayOf((f.x+(target[0]-f.x)*u+arc*sign(f.x-target[0])*.22).toFloat(),(f.y+(target[1]-f.y)*u+arc*.85).toFloat(),(f.z+(target[2]-f.z)*u).toFloat())
     }
-    private fun line(points:List<FloatArray>,alpha:Float,ribbon:Boolean=false){
+    private fun line(points:List<FloatArray>,alpha:Float,ribbon:Boolean=false,tint:FloatArray?=null){
         val vertices=if(ribbon)points.flatMapIndexed{i,p->val other=points[if(i==points.lastIndex)i-1 else i+1];val dx=p[0]-other[0];val dy=p[1]-other[1];val dz=p[2]-other[2];val px=dy-dz*.5f;val py= -dx;val pz=dx*.5f;val factor=.04f*(1-i.toFloat()/points.size)/max(.0001f,sqrt(px*px+py*py+pz*pz));listOf(floatArrayOf(p[0]+px*factor,p[1]+py*factor,p[2]+pz*factor),floatArrayOf(p[0]-px*factor,p[1]-py*factor,p[2]-pz*factor))}else points
         lineWork.clear();vertices.forEach{p->lineWork.put(p[0]).put(p[1]).put(p[2]).put(0f).put(0f)};lineWork.flip()
-        transform(0f,0f,0f);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE);glDepthMask(false);glUniform4f(tintUniform,1f,.91f,.56f,alpha);glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,vertices.size*20,lineWork,GL_DYNAMIC_DRAW);bind(trailVbo,whiteTexture);glLineWidth(2f);glDrawArrays(if(ribbon)GL_TRIANGLE_STRIP else GL_LINE_STRIP,0,vertices.size);glDepthMask(true)
+        transform(0f,0f,0f);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE);glDepthMask(false);val color=tint?:floatArrayOf(1f,.91f,.56f,alpha);glUniform4fv(tintUniform,1,color,0);glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,vertices.size*20,lineWork,GL_DYNAMIC_DRAW);bind(trailVbo,whiteTexture);glLineWidth(2f);glDrawArrays(if(ribbon)GL_TRIANGLE_STRIP else GL_LINE_STRIP,0,vertices.size);glDepthMask(true)
     }
     override fun onDrawFrame(gl:GL10?){val now=System.nanoTime();val dt=if(last==0L)0.0 else min(.05,(now-last)/1e9);last=now;synchronized(engine){engine.frame(dt);val e=engine;val menu=e.mode==Mode.MENU;val animating=e.mode==Mode.RUNNING||e.mode==Mode.COLLISION
         val holding=!menu&&e.mode!=Mode.STARTING&&(e.powers.getValue("magnet")>0||e.entities.any{!it.used&&it.attraction!=null})
@@ -90,6 +90,11 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         if(e.powers.getValue("board")>0)draw("board_default",e.x.toFloat(),e.y.toFloat()-.1f,0f,rotation=90f)
         if(!menu&&e.powers.getValue("jetpack")>0){val flicker=sin(clock*17).toFloat()*.045f;draw("Jetpack_Prop",e.x.toFloat(),e.y.toFloat()+.9f+sin(clock*6).toFloat()*.045f,.25f,.6f,.6f,.6f,sin(clock*2.5).toFloat()*2.5f);line((0..6).map{i->floatArrayOf(e.x.toFloat()+sin(clock*15+i*.8).toFloat()*(.035f+i*.008f),e.y.toFloat()+.72f-i*.13f+flicker,.28f+i*.045f)},.78f,true)}
         drawCharacter(menu)
+        if(fireAura&&!menu&&animating){
+            for(ring in 0..2){val radius=.34f+ring*.16f+sin(clock*8+ring).toFloat()*.035f;line((0..32).map{i->val a=i*2*PI/32;floatArrayOf(e.x.toFloat()+cos(a).toFloat()*radius,.10f+ring*.025f,sin(a).toFloat()*radius)},.62f,true,floatArrayOf(1f,.22f+ring*.12f,.025f,.72f))}
+            for(i in 0..5){val a=clock*4+i*PI/3;val x=e.x.toFloat()+cos(a).toFloat()*.34f;val z=sin(a).toFloat()*.34f;line(listOf(floatArrayOf(x,.12f,z),floatArrayOf(x+sin(clock*9+i).toFloat()*.035f,.25f+abs(sin(clock*6+i)).toFloat()*.22f,z)),.7f,false,floatArrayOf(1f,.32f,.035f,.75f))}
+        }
+        if(cashTrail&&!menu&&animating){for(i in 0..2){val phase=clock*5+i*2.1;val x=e.x.toFloat()+sin(phase).toFloat()*.28f;val y=.35f+abs(sin(phase*.7)).toFloat()*.32f;entity("coin",x,y,1.15f+i*.32f,0f,.24f,(clock*520+i*90).toFloat())}}
         val mount=floatArrayOf(e.x.toFloat()+magnetMount[0],e.y.toFloat()+magnetMount[1],magnetMount[2]);val target=mount.copyOf();target[1]+=.23f
         if(magnetWeight>.01f){entity("magnet",mount[0],mount[1],mount[2],0f,.74f,-7f);val radius=.49f*(1+sin(clock*7).toFloat()*.08f+magnetPulse*.32f);line((0..48).map{i->val angle=i*2*PI/48;floatArrayOf(mount[0]+cos(angle).toFloat()*radius,mount[1]+sin(angle).toFloat()*radius,mount[2]-.04f)},.15f+magnetPulse*.6f)}
         for(item in e.entities)if(!item.used){val f=item.attraction?:continue;val point=flightPoint(f,f.elapsed,target);val u=(f.elapsed/f.duration).coerceIn(0.0,1.0);entity("coin",point[0],point[1],point[2],0f,(1-.72*u.pow(8)).toFloat(),(clock*1000).toFloat());line((0..8).map{i->flightPoint(f,max(0.0,f.elapsed-i*.012),target)},min(1.0,f.elapsed*12).toFloat()*.65f,true)}
