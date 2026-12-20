@@ -165,7 +165,7 @@ class RailRenderer(private val context:Context,private val engine:Engine):GLSurf
         glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(false)
         glUniform4f(tintUniform,.91f,.97f,1f,.88f)
         glBindBuffer(GL_ARRAY_BUFFER,trailVbo);glBufferData(GL_ARRAY_BUFFER,count*20,lineWork,GL_DYNAMIC_DRAW)
-        bind(trailVbo,whiteTexture);glPointSize(3f);glDrawArrays(GL_POINTS,0,count)
+        bind(trailVbo,whiteTexture);glDrawArrays(GL_POINTS,0,count)
         glDepthMask(true);glDisable(GL_BLEND)
     }
     override fun onDrawFrame(gl:GL10?){val now=System.nanoTime();val dt=if(last==0L)0.0 else min(.05,(now-last)/1e9);last=now;synchronized(engine){engine.frame(dt);val e=engine;val menu=e.mode==Mode.MENU;val animating=e.mode==Mode.RUNNING||e.mode==Mode.COLLISION
